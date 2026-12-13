@@ -2,8 +2,9 @@ name: Update Attendance Notice
 
 on:
   schedule:
-    # 매주 월·화요일 01:00 KST (= 전날 16:00 UTC). safety(자정 00:00 KST)와 1시간 간격 → push 충돌 방지
-    - cron: '0 16 * * 0,1'
+    # 매주 월·화요일 KST 01:17, 03:17, 05:17 (= 전날 UTC 16,18,20시 17분)
+    # 정각은 GitHub 스케줄러가 붐벼 수시간 지연/누락됨 → 17분에 3회 실행 (이미 마감한 기간이면 이미지 유지하고 종료)
+    - cron: '17 16,18,20 * * 0,1'
   workflow_dispatch:  # 수동 실행 가능
     inputs:
       mode:
@@ -22,6 +23,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-attendance-notice
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -57,4 +62,5 @@ jobs:
           git config --global user.email "actions@github.com"
           git add ./output_images/attendance.png attendance_state.txt
           git commit -m "근태 공지 자동 업데이트: $(TZ=Asia/Seoul date '+%Y-%m-%d')" || echo "No changes to commit"
+          git pull --rebase
           git push
